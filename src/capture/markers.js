@@ -71,7 +71,7 @@ function eventPayload(op, args, images) {
   }
 }
 
-export function unpackMarkers(bytes, images) {
+export function unpackMarkers(bytes, images, header) {
   check(bytes.length <= MARKER_LIMIT && bytes.at(-1) === 10, '标记文件超限或末行不完整');
   let data;
   try {
@@ -80,7 +80,11 @@ export function unpackMarkers(bytes, images) {
     throw new InputError('执行标记编码无效', { cause });
   }
   const rows = data.slice(0, -1).split('\n');
-  check(rows[0] === 'CIPHER-MARKERS\t1', '不支持的执行标记格式');
+  if (header) {
+    check(rows[0] === 'CIPHER-MARKERS\t2\t' + header.collector + '\t' + header.stream, '不支持的双路采集标记头');
+  } else {
+    check(rows[0] === 'CIPHER-MARKERS\t1', '不支持的执行标记格式');
+  }
   const events = [];
   let completed = false;
   for (let index = 1; index < rows.length; index += 1) {

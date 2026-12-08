@@ -5,11 +5,15 @@ import { ProcessEpisodes } from '../runtime/address-space.js';
 import { ArtifactCatalog } from '../runtime/catalog.js';
 import { AuditPolicy } from '../audit/policy.js';
 import { Coverage } from '../audit/coverage.js';
+import { analyzeDual } from './dual-analyze.js';
 
 export async function analyze(manifestPath, observe) {
   const path = resolve(manifestPath);
   const raw = await readBounded(path, 512 * 1024);
   const manifest = parseJson(raw.toString('utf8'), '演练清单');
+  if (manifest.schema === 2) {
+    return analyzeDual(path, observe);
+  }
   fields(manifest, ['schema', 'trace', 'artifacts', 'policy']);
   check(manifest.schema === 1, '不支持的演练清单版本');
   const root = dirname(path);

@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { canonical, check, digest, fields, identifier, parseJson, readBounded, sha256 } from '../contracts.js';
 
 import { validateReportShape } from './report-format.js';
+import { validateDualReportShape } from './dual-report-format.js';
 
 const REPORT_LIMIT = 64 * 1024 * 1024;
 
@@ -12,7 +13,11 @@ function pathFor(root, run) {
 }
 
 export function sealReport(report) {
-  validateReportShape(report);
+  if (report.schema === 2) {
+    validateDualReportShape(report);
+  } else {
+    validateReportShape(report);
+  }
   return { schema: 1, digest: sha256(canonical(report)), report };
 }
 

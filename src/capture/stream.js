@@ -19,11 +19,17 @@ function decodeLine(bytes, number) {
 }
 
 function header(row) {
-  fields(row, ['kind', 'version', 'run', 'machine', 'clock', 'pageSize']);
+  fields(row, ['kind', 'version', 'run', 'machine', 'clock', 'pageSize'], ['collector', 'stream']);
   check(row.kind === 'header' && row.version === 1, '不支持的采集格式');
   check(row.machine === 'x86_64' && row.clock === 'monotonic-ns', '不支持的采集架构或时钟');
   check(row.pageSize === 4096, '不支持的采集页大小');
   identifier(row.run, '演练编号');
+  if (row.collector !== undefined) {
+    identifier(row.collector, '采集器标识');
+    check(row.stream === 'maps' || row.stream === 'probes' || row.stream === 'sync', '采集流角色无效');
+  } else {
+    check(row.stream === undefined, '采集流角色缺少采集器标识');
+  }
   return row;
 }
 

@@ -1,9 +1,10 @@
 import { assemble } from './capture/assemble.js';
+import { assembleDual } from './capture/dual-assemble.js';
 import { explain } from './dossier/explain.js';
 import { analyze } from './dossier/analyze.js';
 import { readReport, saveReport } from './dossier/archive.js';
 import { compareReports } from './dossier/compare.js';
-import { InputError } from './contracts.js';
+import { InputError, parseJson, readBounded } from './contracts.js';
 
 const USAGE = [
   '密径 · 密码迁移离线取证',
@@ -12,11 +13,21 @@ const USAGE = [
   'node src/cli.js analyze <演练清单> <归档目录>',
   'node src/cli.js show <归档目录> <演练编号>',
   'node src/cli.js compare <归档目录> <基准编号> <候选编号>',
+  '',
+  '清单 schema 1 为单机单时钟；schema 2 为双路采集：装载与探针分属两个采集器，',
+  '各自按本机单调时钟密封，另附同步观测流，跨采集器只凭同步误差范围判定时间归属。',
 ].join('\n');
+
+async function assembleRoute(sessionPath, output) {
+  const request = parseJson((await readBounded(sessionPath, 512 * 1024)).toString('utf8'), '执行标记清单');
+  return request.schema === 2
+    ? assembleDual(sessionPath, output)
+    : assemble(sessionPath, output);
+}
 
 async function execute([command, ...args]) {
   if (command === 'assemble' && args.length === 2) {
-    return assemble(args[0], args[1]);
+    return assembleRoute(args[0], args[1]);
   }
   if (command === 'explain' && (args.length === 4 || args.length === 5)) {
     const [manifest, root, run, first, last = first] = args;

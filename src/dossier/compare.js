@@ -1,4 +1,4 @@
-import { check, unique } from '../contracts.js';
+import { canonical, check, unique } from '../contracts.js';
 
 function stageKey(stage) {
   return stage.process + '/' + stage.phase;
@@ -52,11 +52,20 @@ export function compareReports(before, after) {
   const right = after.report;
   check(left.policy.sha256 === right.policy.sha256, '报告使用了不同规则，无法直接比较');
   check(left.capture.machine === right.capture.machine && left.capture.clock === right.capture.clock, '报告运行环境不兼容');
+  const leftArch = left.capture.architecture ?? 'single-collector';
+  const rightArch = right.capture.architecture ?? 'single-collector';
+  check(leftArch === rightArch, '报告采集架构不一致，无法比较');
+  if (leftArch === 'dual-collector') {
+    const leftCollectors = [left.capture.collectors.maps.collector, left.capture.collectors.probes.collector].sort();
+    const rightCollectors = [right.capture.collectors.maps.collector, right.capture.collectors.probes.collector].sort();
+    check(canonical(leftCollectors) === canonical(rightCollectors), '双路采集器集合不一致，无法比较');
+  }
   const first = stageIndex(left);
   const second = stageIndex(right);
   check(first.size === second.size && Array.from(first.keys()).every(key => second.has(key)), '报告覆盖范围不一致');
   return {
     policy: left.policy,
+    architecture: leftArch,
     baseline: { run: left.run, digest: before.digest },
     candidate: { run: right.run, digest: after.digest },
     stages: Array.from(first.keys()).sort().map(key => compareStage(key, first.get(key), second.get(key))),
